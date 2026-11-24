@@ -12,6 +12,10 @@ bind-key -n S-Enter send-keys Escape "[13;2u"
 set -s extended-keys on
 set -as terminal-features 'tmux-256color:extkeys'
 
+# Forward DCS-wrapped sequences (Claude Code's iTerm2 progress indicator, images) to the
+# outer terminal, including from panes that are not visible
+set -g allow-passthrough all
+
 ############################################################################
 # Theme
 ############################################################################

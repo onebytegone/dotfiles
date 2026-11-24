@@ -73,6 +73,29 @@ pbenv() {
    export "$1"="$(pbpaste)"
 }
 
+# Claude Code sends its iTerm2 "working" progress sequence (OSC 9;4) only when
+# TERM_PROGRAM is iTerm.app at version 3.6.6 or later, and tmux overwrites both. iTerm2
+# also sets LC_TERMINAL and LC_TERMINAL_VERSION, and tmux leaves those alone.
+
+# `claude` >> Run Claude Code, reporting iTerm2 as the terminal even inside tmux
+
+function claude {
+   if [ "${LC_TERMINAL}" = "iTerm2" ]; then
+      TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION="${LC_TERMINAL_VERSION}" command claude "$@"
+   else
+      command claude "$@"
+   fi
+}
+
+# `_iterm_env_prefix` >> Print the env assignments that report iTerm2, for a command typed
+# into a tmux pane
+
+_iterm_env_prefix() {
+   if [ "${LC_TERMINAL}" = "iTerm2" ]; then
+      printf 'TERM_PROGRAM=iTerm.app TERM_PROGRAM_VERSION=%q ' "${LC_TERMINAL_VERSION}"
+   fi
+}
+
 # Reset CC Task list
 
 alias clear-claude-tasklist='rm ~/.claude-shared/activity/*.json'
@@ -303,7 +326,7 @@ function amux {
 
    tmux new-session -d -s "${SESSION_NAME}" -c "$(pwd)"
    tmux split-window -h -t "${SESSION_NAME}" -c "$(pwd)"
-   tmux send-keys -t "${SESSION_NAME}:0.0" "conch run $(_amux_quote_args "${CONCH_ARGS[@]}")" C-m
+   tmux send-keys -t "${SESSION_NAME}:0.0" "$(_iterm_env_prefix)conch run $(_amux_quote_args "${CONCH_ARGS[@]}")" C-m
    tmux select-pane -t "${SESSION_NAME}:0.0"
 
    if [ -n "${PROMPT}" ]; then
@@ -367,7 +390,7 @@ function amux-tree {
 
    tmux new-session -d -s "${SESSION_NAME}" -c "${WORKTREE_PATH}"
    tmux split-window -h -t "${SESSION_NAME}" -c "${WORKTREE_PATH}"
-   tmux send-keys -t "${SESSION_NAME}:0.0" "conch run $(_amux_quote_args "${CONCH_ARGS[@]}")" C-m
+   tmux send-keys -t "${SESSION_NAME}:0.0" "$(_iterm_env_prefix)conch run $(_amux_quote_args "${CONCH_ARGS[@]}")" C-m
 
    if [ -n "${PROMPT}" ]; then
       tmux send-keys -t "${SESSION_NAME}:0.1" "cat \"${SYNC_LOG}\"" C-m
