@@ -37,6 +37,16 @@ set -g status-right ' #{=32:pane_title} %F %H:%M (#(date -u +"%%F %%H:%%M"))'
 
 set-option -g history-limit 10000
 set-option -g set-titles on
+# The iTerm tab title is the active pane's title, which Claude Code sets to its current
+# task. The tab's status already shows the state that Claude Code's leading spinner or ✳
+# glyph carries, so the title drops the leading symbols.
+set-option -g set-titles-string '#{s/^[^A-Za-z0-9]+ //:pane_title}'
+
+# The iTerm tab subtitle shows the tmux session from the user.tmuxSession variable. The
+# hook writes it straight to the client's terminal, so it needs no passthrough.
+# TODO: clear user.tmuxSession when the client detaches
+set-hook -g client-attached 'run-shell "printf %s #{q:session_name} | base64 | xargs printf \"\\033]1337;SetUserVar=tmuxSession=%s\\007\" > #{client_tty}"'
+set-hook -g client-session-changed 'run-shell "printf %s #{q:session_name} | base64 | xargs printf \"\\033]1337;SetUserVar=tmuxSession=%s\\007\" > #{client_tty}"'
 
 
 ############################################################################
